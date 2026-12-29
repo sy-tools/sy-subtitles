@@ -183,7 +183,7 @@ describe('backToQa', () => {
 // ---------------------------------------------------------------------------
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
-  getBranchHeadSha, getFileVersions, getFileCommits, createRef, getFileSha, putFile, createPull, submitFilesPr,
+  getBranchHeadSha, getFileVersions, getFileCommits, getMergeBase, createRef, getFileSha, putFile, createPull, submitFilesPr,
   isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
@@ -356,6 +356,14 @@ describe('branch + contents + pull primitives', () => {
     const of = (status) => getFileCommits(API, 'gho_x', 'a.srt', 'b', async () => new Response('{}', { status }));
     assert.deepStrictEqual(await of(404), []);
     await assert.rejects(of(502), /502/);
+  });
+  it('getMergeBase tells what a branch has from main, without the files changed since', async () => {
+    const seen = [];
+    const base = await getMergeBase(API, 'gho_x', 'main', 'sync/u/t--uk', async (url, init) => {
+      seen.push([url, init.cache]);
+      return new Response('{"merge_base_commit":{"sha":"c1"},"commits":[]}');
+    });
+    assert.deepStrictEqual([base, seen], ['c1', [[API + '/compare/main...sync%2Fu%2Ft--uk?per_page=1&page=2', 'no-store']]]);
   });
   it('putFile tells a file made anew from a new version of one that was there', async () => {
     const put = async (status) => (await putFile(API, 'gho_x', { path: 'a', branch: 'b', message: 'm', content: 'x', sha: 'old' },

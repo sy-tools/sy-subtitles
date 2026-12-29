@@ -563,8 +563,6 @@ function anyManifest() {
 // than `manifest`, which is all isOnKeptList() looks at.
 function useManifest(m) {
   manifest = m;
-  // A file others have changed since its view was left is not sent any more.
-  eachEditSync(function(engine) { if (engine !== editSync) endSyncIfSent(engine); });
   var at = talkHashTarget(location.hash.slice(1) || '/');
   var isShown = at && at.view === 'preview' && previewState
     && previewState.talkId === at.talkId && previewState.videoSlug === at.videoSlug;
@@ -673,8 +671,8 @@ function route() {
     openPreview(talkTarget, location.hash);
   } else if (talkTarget && talkTarget.view === 'review') {
     document.getElementById('view-review').classList.add('active');
-    // Never the kept list: the text edited here is sent whole, by its paragraph
-    // numbers, and an old one would take back what others have changed since.
+    // Never the kept list: a correction is kept by the number of its paragraph,
+    // and today's text may have another one there.
     var openReview = function() { showReview(talkTarget.talkId); };
     ensureManifest().then(ifStillAt(location.hash, openReview), ifStillAt(location.hash, function() {
       manifest = null;
@@ -5308,7 +5306,7 @@ function findingsOptionHtml(talk, selected) {
 // without switching to it.
 function offerSourceFindingsLate(talk) {
   var modeSel = document.getElementById('review-mode-select');
-  if (!modeSel || reviewState.talk !== talk) return;
+  if (!modeSel || reviewState.talkId !== talk.id) return;
   if (modeSel.querySelector('option[value="findings"]') || !reviewFindingsOffered(talk)) return;
   modeSel.insertAdjacentHTML('beforeend', findingsOptionHtml(talk, false));
   setHeaderPick(modeSel, true);
@@ -5773,6 +5771,8 @@ function selectReviewModeOption(mode, videoSlug) {
 
 SPA.switchReviewMode = function(mode, videoSlug) {
   var talkId = reviewState.talkId;
+  // The list may have been replaced since, and what is read here is read as of today's (rawPin).
+  reviewState.talk = talkInManifest(talkId);
   var statusEl = document.getElementById('review-status');
 
   selectReviewModeOption(mode, videoSlug);
@@ -5913,6 +5913,7 @@ function renderReview() {
   updateRevertBtn();
   SyncPlayer.invalidateHighlight();
   refreshReviewMap();
+  if (editSync) editSync.notifyRedraw();
 }
 
 // An error left by the load before would read as the answer to this one.
@@ -6358,8 +6359,8 @@ function ensureEditSync() {
     return;
   }
   if (!talkId) { leaveEditSync(); return; }
-  // The engine sends the whole file as this page read it (keepRowsForSync): an
-  // old one would undo what others have changed since. useManifest comes back.
+  // What is done to the text waits for today's file (onTodaysFile), and so does
+  // what sends it. useManifest comes back.
   if (isOnKeptList()) return;
   // Navigated to a different talk: leave the old talk's engine now; the new
   // view re-keys when its state is ready.
@@ -6390,7 +6391,7 @@ function ensureEditSync() {
       getFileContent: getFileContent,
       getFileVersions: getFileVersions,
       getFileCommits: getFileCommits,
-      getFileSha: getFileSha,
+      getMergeBase: getMergeBase,
       getBranchHeadSha: getBranchHeadSha,
       createRef: createRef,
       putFile: putFile,
@@ -6405,7 +6406,7 @@ function ensureEditSync() {
     },
     isOffline: isOfflineError,
     buildFiles: function() {
-      return canMakeFile(engine) ? [{ path: tgt.filePath, content: engine.makeFile() }] : [];
+      return engine.makeFile ? [Object.assign({ path: tgt.filePath }, engine.makeFile())] : [];
     },
     filePath: tgt.filePath,
     editsKey: tgt.editsKey,
@@ -6421,7 +6422,6 @@ function ensureEditSync() {
   });
   engine.talkId = talkId;
   engine.target = tgt.slug;
-  engine.shaIn = tgt.shaIn;
   editSync = editSyncs[branch] = engine;
   keepRowsForSync();
   engine.attach();
@@ -6445,8 +6445,8 @@ function eachEditSync(act) {
 // The corrected file is made of the rows its view has read and of the edits this browser holds by
 // then. The rows stay with the engine, for the view may be left before that file has gone out.
 function keepRowsForSync() {
-  var tgt = editSync && activeSyncTarget(editSync.talkId);
-  if (!tgt || tgt.slug !== editSync.target) return;
+  var sync = editSync, tgt = sync && activeSyncTarget(sync.talkId);
+  if (!tgt || tgt.slug !== sync.target) return;
   var isSrt = tgt.fileKind === 'srt';
   var isReview = document.getElementById('view-review').classList.contains('active');
   var rows = !isSrt ? reviewState.rightParsed : isReview ? reviewState.ukBlocks : previewState.subtitles;
@@ -6454,17 +6454,13 @@ function keepRowsForSync() {
   // On the legacy store the review's edits are still by row, not by block.
   var rowsKey = isSrt && isReview && reviewState._legacyEdits ? reviewStorageKey() : null;
   var rowToBlock = reviewState.rowToBlock;
-  editSync.rowsSha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
-  editSync.makeFile = function() {
+  var sha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
+  var fileWith = isSrt ? applyEditsToSrt : editedTranscript;
+  sync.makeFile = function() {
     var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
-    if (!isSrt) return editedTranscript(rows, stored.edits || {});
-    return applyEditsToSrt(rows, rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : coerceEditMap(stored));
+    var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
+    return { content: fileWith(rows, edits), asRead: fileWith(rows, sync.typedOver()), sha: sha };
   };
-}
-
-// Not of the rows of a file others have changed since: it would undo what they did.
-function canMakeFile(engine) {
-  return !!engine.makeFile && engine.rowsSha === engine.shaIn(talkInManifest(engine.talkId));
 }
 
 // What is unsent as a view is left goes out at once, and its engine ends with the last of it. One
@@ -6477,7 +6473,7 @@ function leaveEditSync() {
 }
 
 function endSyncIfSent(engine) {
-  if (canMakeFile(engine) && engine.isToSend()) return false;
+  if (engine.makeFile && engine.isToSend()) return false;
   engine.destroy();
   delete editSyncs[engine.getInfo().branch];
   return true;
@@ -7779,7 +7775,7 @@ SPA.switchSrtLang = function(side, lang) {
   document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
   var talkId = reviewState.talkId;
   var videoSlug = reviewState.videoSlug;
-  var talk = reviewState.talk;
+  var talk = talkInManifest(talkId);
   var statusEl = document.getElementById('review-status');
   showReviewLoading(statusEl);
 
@@ -7802,6 +7798,7 @@ SPA.switchSrtLang = function(side, lang) {
     // during the load (no skeleton here), so flipping the langs before the
     // fetch resolves would make one keystroke save the OLD pair's edit-set
     // under the NEW pair's key, clobbering it.
+    reviewState.talk = talk;
     reviewState.srtLeftLang = leftLang;
     reviewState.srtRightLang = rightLang;
     localStorage.setItem('sy_review_srt_left_' + talkId, leftLang);

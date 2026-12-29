@@ -472,6 +472,13 @@ function getFileCommits(api, token, path, branch, fetchImpl) {
   return readFrom(1);
 }
 
+// The commit of `base` that a branch was made from, or has taken in since. The first page of the answer would
+// bring along every change between them.
+function getMergeBase(api, token, base, ref, fetchImpl) {
+  return ghJson(api + '/compare/' + encodeURIComponent(base) + '...' + encodeURIComponent(ref) + '?per_page=1&page=2',
+    token, BYPASS_HTTP_CACHE, fetchImpl).then(function (r) { return r.merge_base_commit.sha; });
+}
+
 function deleteFile(api, token, opts, fetchImpl) {
   return contentsJson(api, token, opts.path, null, {
     method: 'DELETE',
@@ -754,6 +761,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getFileContent: getFileContent,
     getFileVersions: getFileVersions,
     getFileCommits: getFileCommits,
+    getMergeBase: getMergeBase,
     deleteFile: deleteFile,
     putFile: putFile,
     createPull: createPull,

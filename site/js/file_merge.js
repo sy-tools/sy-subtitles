@@ -28,6 +28,12 @@
     return changes;
   }
 
+  // Which block it is, its text tells better than its time, and a long one better than a short one: in a file
+  // that was timed anew, a text can have the time that its neighbour had.
+  function weigh(item) {
+    return item.indexOf('-->') === -1 ? item.split(' ').length : 1;
+  }
+
   // Where each item of `base` stands in `other`, or -1. No space is paired: it is as good as any other, and
   // would weigh as much as the sentence beside it.
   function pairsOf(other, base) {
@@ -35,7 +41,7 @@
       return items.map(function (_, i) { return i; }).filter(function (i) { return items[i].trim(); });
     }
     var at = sentencesIn(other), of = sentencesIn(base), pairs = base.map(function () { return -1; });
-    lib.pairWords(at.map(function (i) { return other[i]; }), of.map(function (i) { return base[i]; })).forEach(function (k, i) {
+    lib.pairWords(at.map(function (i) { return other[i]; }), of.map(function (i) { return base[i]; }), weigh).forEach(function (k, i) {
       if (k !== -1) pairs[of[i]] = at[k];
     });
     return pairs;

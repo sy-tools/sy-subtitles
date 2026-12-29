@@ -38,6 +38,20 @@ describe('a change made by hand in subtitles', () => {
     assert.strictEqual(mergedSrt([ONE, TWO, THREE], [ONE, corrected, THREE], [one, two, three]), srt(one, { ...two, text: 'Двоє' }, three));
   });
 
+  const inARow = (...texts) => texts.map((text, i) => block(1000 * (i + 1), text));
+  for (const [what, second] of [['a long one', 'Це другий з усіх'], ['one of two words', 'Другий тут']]) {
+    it('of all the times takes a correction along with its text, though each has the time of its neighbour now: ' + what, () => {
+      const before = ['Це перший з усіх', second, 'А це вже третій'], corrected = before.with(1, second + '!');
+      for (const [from, to] of [[[], ['Вступ']], [['Вступ'], []]]) {
+        assert.strictEqual(mergedSrt(inARow(...from, ...before), inARow(...from, ...corrected), inARow(...to, ...before)), srt(...inARow(...to, ...corrected)));
+      }
+    });
+  }
+
+  it('of all the texts gives way in the block that is corrected, though its neighbour has got a text that another had', () => {
+    assert.strictEqual(mergedSrt(inARow('Так', 'Добре', 'Ні'), inARow('Так', 'Добре!', 'Ні'), inARow('Гаразд', 'Так', 'Ось')), srt(...inARow('Гаразд', 'Добре!', 'Ось')));
+  });
+
   for (const [where, corrected] of [['before', block(2000, 'Двоє')], ['after', block(3000, 'Три!')], ['far from', block(1000, 'Раз')]]) {
     const made = [ONE, TWO, THREE].map((b) => (b.startMs === corrected.startMs ? corrected : b));
 

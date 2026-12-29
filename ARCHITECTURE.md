@@ -957,8 +957,8 @@ talk changed since is opened again around the same player.
 **Nothing is done with an edit before GitHub has answered**, or is known to give
 no answer (offline, over the rate limit), when the kept list stands in for its
 own and the "Cached" mark says so. An edit is kept by the number of its block
-or paragraph, and the edit sync commits the whole file as the page read it: on an
-old file, both would quietly take back what others have merged since. So the
+or paragraph, and goes once the file reads the same: made on an old file, it could
+stand at another place of the new one, or be taken for one that has landed. So the
 review waits for the list, and a preview opened on the kept one starts no edit,
 retires none and attaches no sync until then. Every list GitHub gives comes in
 through `useManifest`, which moves the preview on screen to it at once: under a
@@ -966,27 +966,47 @@ confirmed list, a preview is always of that list. An answer nobody can read
 leaves the kept list up and says so: the next edit asks GitHub again, and a
 review opens off the branch, without a list.
 
-What is committed to that file on the sync branch itself, by a person, by the
-sync workflow or by a merge of `main`, is not in what the page read either. So
-every push puts it in (`readByHand` in `site/js/edit_sync.js`,
-`site/js/file_merge.js`). The page knows its own commits by their message; the
-others that `main` does not have are the ones to keep. A sentence, or a block's
-time or text, that both have changed stays as the page has it. A PR whose
-corrections have all been taken back is closed only if nothing else has been
-changed in that file.
+The edit sync commits the whole file, made anew at every push out of what the
+page has read and the edits: the very ones the state file of that push names, so
+that it tells what the file was made of. What others have changed in it is put
+in then (`besidesOurs` in `site/js/edit_sync.js`, `site/js/file_merge.js`):
+
+- the version the branch has from `main`, that of their merge base. A page left
+  open over a merge has read an older one, and one opened beside an open PR may
+  have read a newer one, whose changes are not that PR's;
+- what is committed to the sync branch itself, by a person, by the sync workflow
+  or by a merge of `main`. The page knows its own commits by their message; the
+  others that `main` does not have are the ones to keep.
+
+Where these two have changed one sentence, or one block's time or text, the
+branch's stays: whoever took `main` in left it so. Where the page has corrected
+it too, the page's stays. All of this is known as of one commit of the branch
+(`readOnBranch`), and asked for again once a commit that is not the page's own
+comes after it. A PR whose corrections have all been taken back is closed only if
+nothing else has been changed in that file.
 
 Once the PR has merged, the edits it decided on leave the browser
 (`filesOfMerged`). The merged file tells of those that went in as they were
 made. One that somebody changed on the branch, or that stands there under
-another number, is looked for in the last file the page had sent: as it was, and
-with what others had committed before taken out again, so that it counts as the
-page's own rows do. Kept, it would go out again with the next edit, over what it
-was changed to. The files sent before that one say nothing: an edit can be
-reworded, then typed again as it was, and miss the PR. Nor is one typed since the
-last sync looked for there. One that another device has reworded or taken back
-since this one was last looked at goes as well: the last state file of the PR
-tells of it, and that device has it as it is now. What is left waits in the
-browser until the next edit is made.
+another number, is looked for in the last file the page had sent (`sentTo`): the
+state file beside it names the edits, and that file has their words, or has them
+once what others had changed before, on the branch or on `main`, is taken out
+again. Kept, one would go out again with the next edit, over what it was changed
+to. The files sent before that one say nothing: an edit can be reworded, then
+typed again as it was, and miss the PR. Nor is one typed since the last sync
+looked for there.
+
+The last state file of the PR is read too. An older page put what was typed
+while a state file was on its way into the corrected file at once, and only the
+next one names it. It can also be there with no corrected file behind it, so
+such an edit has to stand in the file under its own number, or this very browser
+has made the file of that state file: then all of them are in it. And one that
+another device has reworded or taken back since this one was last looked at goes
+as well: that device has it as it is now.
+
+What is left waits in the browser until the next edit is made. One typed over a
+wording that has merged goes into the file as a change of that wording
+(`typedOver`), for it is what `main` has by now, whatever the page has read.
 
 ### Burned videos in the preview
 

@@ -131,6 +131,17 @@ def test_an_index_that_arrives_late_offers_the_mode_without_switching_to_it(serv
     assert page.is_visible("#review-grid")
 
 
+def test_an_index_that_arrives_after_a_newer_list_offers_the_mode_too(server, page):  # noqa: F811
+    _wire(page)
+    late = []
+    page.route("**/raw.githubusercontent.com/**/state/source-check/index.json", lambda r: late.append(r))
+    goto_spa(page, server, f"#/review/{TALK}")
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    page.evaluate("() => loadManifest().then(useManifest).then(() => SPA.switchReviewMode('transcript'))")
+    _json(late[0], 200, INDEX)
+    page.wait_for_selector("#review-mode-select option[value='findings']", state="attached", timeout=WAIT_MS)
+
+
 def _mode(pg):
     return pg.eval_on_selector("#review-mode-select", "s => s.value")
 

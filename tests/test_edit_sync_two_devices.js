@@ -36,7 +36,7 @@ function memStorage() {
 
 function github() {
   const ofMain = { [FILE]: { content: correctedFile({}), sha: 'blob of ' + correctedFile({}) } };
-  const hub = { files: null, commits: [], prs: [], waiting: [], clock: 1770000000000,
+  const hub = { files: null, versions: {}, commits: [], prs: [], waiting: [], replaced: [], clock: 1770000000000,
     isHeld: () => false, lose: () => null, main: [{ sha: 'built', parent: null, message: 'Build', files: ofMain }] };
   const branch = () => { if (!hub.files) throw refusal(404, 'Branch sync/tester not found'); return hub.files; };
   const openPr = () => hub.prs.find((pr) => pr.state === 'open') || null;
@@ -48,25 +48,35 @@ function github() {
 
   // A commit is there to be read when its branch is not any more.
   const logs = new Map([['built', hub.main]]);
+  const committed = (made, ...before) => { logs.set(made.sha, [made, ...before.flat()]); return logs.get(made.sha); };
   const commit = (message, path = null) => {
     hub.commits.push(path);
-    const made = { sha: 'commit' + hub.commits.length, parent: hub.log[0].sha, message, files: { ...hub.files } };
-    logs.set(made.sha, hub.log = [made, ...hub.log]);
-    return { sha: made.sha };
+    const parent = hub.log[0].sha;
+    hub.log = committed({ sha: 'commit' + hub.commits.length, parent, message, files: { ...hub.files } }, hub.log);
+    return { sha: hub.log[0].sha, parents: [{ sha: parent }] };
   };
   // As git names a file: one put back to what it was has the sha it had.
   const write = (path, content) => { hub.files[path] = { content, sha: 'blob of ' + content }; };
   const logOf = (ref) => (ref === 'main' ? hub.main : ref !== 'sync/tester' ? logs.get(ref) : hub.files ? hub.log : []);
   const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : logOf(ref)[0].files);
-  const isChangeOf = (path) => ({ files }, i, log) => files[path] !== (log[i + 1] || { files: {} }).files[path];
+  // As git lists the changes of one file: a merge that took it as one side had it leads on to that side alone.
+  const changesOf = (path, log) => {
+    const shaIn = ([at]) => at && at.files[path] && at.files[path].sha;
+    const sides = log.slice(0, 1).flatMap((at) => [at.parent, at.mergedHead].filter(Boolean)).map((sha) => logs.get(sha));
+    if (!sides.length) return shaIn(log) ? log : [];
+    const same = sides.find((side) => shaIn(side) === shaIn(log));
+    if (same) return changesOf(path, same);
+    const changes = sides.flatMap((side) => changesOf(path, side));
+    return log.filter((at) => at === log[0] || changes.includes(at));
+  };
 
   const requests = {
     getFileContent: (api, token, path, ref) => (filesAt(ref) || {})[path] || null,
-    getFileSha: (api, token, path, ref) => ((filesAt(ref) || {})[path] || { sha: null }).sha,
-    getFileCommits: (api, token, path, ref) => logOf(ref).filter(isChangeOf(path))
+    getFileCommits: (api, token, path, ref) => changesOf(path, logOf(ref))
       .map(({ sha, parent, message }) => ({ sha, parent, message })),
-    getFileVersions: (api, token, path, ref, count) => logOf(ref).filter(isChangeOf(path)).slice(0, count)
-      .map(({ files }) => files[path] || null),
+    getFileVersions: (api, token, path, ref, count) => changesOf(path, logOf(ref)).slice(0, count)
+      .map(({ sha }) => filesAt(sha)[path] || null),
+    getMergeBase: (api, token, base, ref) => logOf(ref).find((c) => hub.main.includes(c)).sha,
     getBranchHeadSha(api, token, name) { if (name !== 'main') branch(); return 'head'; },
     createRef() {
       if (hub.files) throw refusal(422, 'Reference already exists');
@@ -78,6 +88,7 @@ function github() {
       if (there && !sha) throw refusal(422, "sha wasn't supplied");
       if (there && there.sha !== sha) throw refusal(409, 'does not match ' + sha);
       const isSame = !!there && there.content === content;
+      if (path === FILE) hub.replaced.push([there.content, content].map((file) => Object.fromEntries(Object.entries(textsOf(file)).filter(([i]) => i > 5))));
       if (!isSame) write(path, content);
       return { isNew: !there, commit: commit(message, isSame ? null : path), content: { sha: hub.files[path].sha } };
     },
@@ -107,20 +118,37 @@ function github() {
     write(FILE, correctedFile({ ...textsOf(hub.file()), ...changes }));
     commit('Repair', FILE);
   };
+  const without = (log, other) => log.filter((c) => !other.includes(c));
+  // The version of the file the branch began with, or has taken in from main since.
+  hub.ofMain = () => hub.log.find((c) => hub.main.includes(c)).files[FILE];
+  const merged = (ours, theirs) => {
+    const base = hub.ofMain();
+    if (ours === base) return theirs;
+    const content = mergedByHand(base.content, ours.content, theirs.content);
+    return content === ours.content ? ours : { content, sha: 'blob of ' + content };
+  };
+  // The PR merges by one commit, or with all it has, and its branch is deleted.
+  hub.merge = ({ isSquashed = true } = {}) => {
+    const pr = openPr(), made = { sha: 'merge' + pr.number, parent: hub.main[0].sha, message: 'Edits (#' + pr.number + ')',
+      files: { [FILE]: merged(hub.main[0].files[FILE], hub.files[FILE]) } };
+    hub.main = isSquashed ? committed(made, hub.main)
+      : committed({ ...made, mergedHead: hub.log[0].sha }, without(hub.log, hub.main), hub.main);
+    Object.assign(pr, { state: 'closed', merged: true, mergeCommitSha: made.sha, headSha: hub.log[0].sha });
+    hub.files = null;
+  };
   // Somebody else's change to the file is merged.
   hub.changeOnMain = (changes) => {
     const content = correctedFile({ ...textsOf(hub.main[0].files[FILE].content), ...changes });
-    hub.main = [{ sha: 'main' + hub.main.length, parent: hub.main[0].sha, message: 'Another PR',
-      files: { [FILE]: { content, sha: 'blob of ' + content } } }, ...hub.main];
-    logs.set(hub.main[0].sha, hub.main);
+    hub.main = committed({ sha: 'main' + hub.main.length + content, parent: hub.main[0].sha, message: 'Another PR',
+      files: { [FILE]: { content, sha: 'blob of ' + content } } }, hub.main);
   };
-  // The PR merges by one commit, and its branch is deleted.
-  hub.merge = () => {
-    const pr = openPr();
-    const merged = { sha: 'merge' + pr.number, parent: hub.main[0].sha, message: 'Edits (#' + pr.number + ')', files: { [FILE]: hub.files[FILE] } };
-    logs.set(merged.sha, hub.main = [merged, ...hub.main]);
-    Object.assign(pr, { state: 'closed', merged: true, mergeCommitSha: merged.sha, headSha: hub.log[0].sha });
-    hub.files = null;
+  hub.updateBranch = () => {
+    const file = merged(hub.files[FILE], hub.main[0].files[FILE]);
+    if (file !== hub.files[FILE]) write(FILE, file.content);
+    if (hub.files[FILE].content === hub.main[0].files[FILE].content) hub.files[FILE] = hub.main[0].files[FILE];
+    hub.commits.push(FILE);
+    hub.log = committed({ sha: 'commit' + hub.commits.length, parent: hub.log[0].sha, mergedHead: hub.main[0].sha, message: "Merge branch 'main'",
+      files: { ...hub.files } }, without(hub.main, hub.log), hub.log);
   };
   hub.state = () => { const file = hub.files[STATE]; return file ? JSON.parse(file.content).entries[EDITS].edits : null; };
 
@@ -167,7 +195,8 @@ function device(hub, name, shared = memStorage()) {
   dev.status = () => dev.engine.getInfo().status;
 
   dev.open = ({ hasRows = true } = {}) => {
-    if (dev.page.isClosed) dev.page = { owner: name, isClosed: false };
+    // A page keeps the file as it has read it, whatever happens to it on main.
+    if (dev.page.isClosed) Object.assign(dev, { page: { owner: name, isClosed: false }, read: hub.main[0].files[FILE] });
     dev.timers.clear();
     dev.view = dev.edits();
     dev.hasRows = hasRows;
@@ -179,8 +208,9 @@ function device(hub, name, shared = memStorage()) {
       isOffline: (e) => /fetch failed/.test(e.message),
       onRemoteApplied: () => { dev.view = dev.edits(); },
       filePath: FILE, editsKey: EDITS, parseFile: textsOf, mergeFile: mergedByHand,
-      buildFiles: () => (dev.engine === engine && dev.hasRows
-        ? [{ path: FILE, content: correctedFile({ ...textsOf(hub.main[0].files[FILE].content), ...dev.view }) }] : []),
+      buildFiles: () => (dev.engine === engine && dev.hasRows ? [{ path: FILE, sha: dev.read.sha,
+        ...Object.fromEntries(Object.entries({ content: dev.view, asRead: engine.typedOver() })
+          .map(([of, edits]) => [of, correctedFile({ ...textsOf(dev.read.content), ...edits })])) }] : []),
     });
     dev.engine = engine;
     engine.attach();
@@ -306,14 +336,14 @@ describe('two devices, one corrected file', () => {
     assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
   });
 
-  it('a correction taken back while its file was on the way leaves the file too', async () => {
+  it('a correction typed as another goes out, and taken back, is never in the file', async () => {
     const { hub, phone, send, arrive } = await both({ isFirstPush: true });
     hub.isHeld = (what) => what === 'phone putFile state answered';
     await send(phone, '1', 'p1');
     phone.type('1', 'p2');
     hub.isHeld = (what) => what === 'phone putFile file answered';
     await arrive();
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'p2' }));
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1' }));
     phone.type('1', 'p1');
     hub.isHeld = () => false;
     await lookUntilNothingIsDue(hub, [phone]);
@@ -365,22 +395,53 @@ describe('two devices, one corrected file', () => {
     assert.deepStrictEqual([second.status(), second.timers.size], ['synced', 0]);
   });
 
-  it('a file of one tab that lands over that of another, with a correction taken back since, is sent anew', async () => {
+  // The second tab has sent its state file before the first one's is answered, and is closed without its file.
+  async function closedWithoutItsFile({ isFirstPush = true } = {}) {
     const hub = github(), storage = memStorage();
     const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
-    hub.isHeld = (what) => what === 'first tab putFile state answered';
+    await hub.deliverAllButTheHeld();
+    if (!isFirstPush) {
+      first.type('2', 'before');
+      first.engine.flush();
+      await hub.deliverAllButTheHeld();
+    }
+    hub.isHeld = (what) => ['first tab putFile state answered', 'second tab putFile file'].includes(what);
     first.type('1', 'x');
     first.engine.flush();
     await hub.deliverAllButTheHeld();
-    first.type('3', 'y');
-    hub.isHeld = (what) => what === 'first tab putFile file';
+    second.type('3', 'y');
+    second.engine.flush();
     await hub.deliverAllButTheHeld();
-    first.type('3', null);
-    await lookUntilNothingIsDue(hub, [second]);
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
-    hub.isHeld = () => false;
-    await lookUntilNothingIsDue(hub, [first, second]);
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+    await second.close();
+    const answered = async () => {
+      hub.isHeld = (what) => what === 'second tab putFile file';
+      await hub.deliverAllButTheHeld();
+    };
+    const wait = async () => {
+      for (const id of [...first.timers.keys()]) first.fireTimer(id);
+      await hub.deliverAllButTheHeld();
+    };
+    return { hub, first, answered, wait };
+  }
+
+  for (const isFirstPush of [true, false]) {
+    it('what another tab has sent before the answer to a push goes out in the file, if that tab closes without it'
+      + (isFirstPush ? ': the first push of all' : ''), async () => {
+      const { hub, first, answered, wait } = await closedWithoutItsFile({ isFirstPush });
+      await answered();
+      assert.deepStrictEqual([first.status(), first.timers.size], ['pending', 1]);
+      await wait();
+      assert.deepStrictEqual([first.status(), first.timers.size], ['synced', 0]);
+      assert.strictEqual(hub.file(), correctedFile({ 1: 'x', 3: 'y', ...(!isFirstPush && { 2: 'before' }) }));
+    });
+  }
+
+  it('and is not tried over and over where the file cannot be made', async () => {
+    const { first, answered, wait } = await closedWithoutItsFile();
+    first.hasRows = false;
+    await answered();
+    await wait();
+    assert.deepStrictEqual([first.status(), first.timers.size], ['pending', 0]);
   });
 
   it('a view that was left does not put back what it knew of the branch', async () => {
@@ -805,8 +866,81 @@ async function corrected() {
   return { hub, phone, arrive, send, open, reload, assertHolds };
 }
 
-describe('what somebody has changed in the corrected file by a commit of their own', () => {
+describe('what main has changed in the corrected file', () => {
+  it('stays in a PR made anew by another device that was closed before its own file went out', async () => {
+    const { hub, phone, arrive, send, open, assertHolds } = await corrected();
+    const laptop = await open('laptop');
+    await send(laptop, '2', 'l1');
+    await laptop.close();
+    hub.merge();
+    // The new branch has the very file the laptop had sent last.
+    hub.lose = (what) => (what === 'phone putFile file' ? 'on its way' : null);
+    await send(phone, '3', 'p2');
+    await phone.close();
+    await arrive();
+    hub.lose = () => null;
+    laptop.open();
+    await arrive();
+    await send(laptop, '4', 'l2');
+    assertHolds({ 1: 'p1', 2: 'l1', 3: 'p2', 4: 'l2' }, laptop);
+  });
 
+  for (const isOpenedAgain of [false, true]) {
+    it('stays once main is taken in, though the branch had it already' + (isOpenedAgain ? ', and the page is opened again' : ''), async () => {
+      const { hub, phone, send, reload, assertHolds } = await corrected();
+      hub.changeOnMain({ 1: 'p1' });
+      hub.updateBranch();
+      if (isOpenedAgain) await reload(phone);
+      await send(phone, '2', 'p2');
+      assertHolds({ 1: 'p1', 2: 'p2' });
+    });
+  }
+
+  it('stays where it was taken in while a file had yet to go out, and the page is opened again', async () => {
+    const { hub, phone, arrive, send, assertHolds } = await corrected();
+    hub.lose = (what) => (what === 'phone putFile file' ? 'on its way' : null);
+    await send(phone, '2', 'p2');
+    await phone.close();
+    await arrive();
+    hub.changeOnMain({ 1: 'p1' });
+    hub.updateBranch();
+    hub.lose = () => null;
+    phone.open();
+    await arrive();
+    await lookUntilNothingIsDue(hub, [phone]);
+    assertHolds({ 1: 'p1', 2: 'p2' });
+  });
+
+  for (const isOpenedAgain of [false, true]) {
+    it('leaves what was committed by hand where main was taken in without it' + (isOpenedAgain ? ', and the page is opened again' : ''), async () => {
+      const { hub, phone, send, reload, assertHolds } = await corrected();
+      hub.repair({ 6: 'repair', 7: 'repair' });
+      hub.changeOnMain({ 6: 'on main', 8: 'on main' });
+      // Whoever takes it in keeps the branch's own 6.
+      hub.updateBranch();
+      if (isOpenedAgain) await reload(phone);
+      await send(phone, '2', 'p2');
+      assertHolds({ 1: 'p1', 2: 'p2', 6: 'repair', 7: 'repair', 8: 'on main' });
+      await send(phone, '3', 'p3');
+      assertHolds({ 1: 'p1', 2: 'p2', 3: 'p3', 6: 'repair', 7: 'repair', 8: 'on main' });
+    });
+  }
+
+  it('can be changed again by hand, on the branch it was taken into', async () => {
+    const { hub, phone, send, reload, assertHolds } = await corrected();
+    hub.repair({ 7: 'repair' });
+    hub.changeOnMain({ 6: 'on main' });
+    hub.updateBranch();
+    hub.repair({ 6: 'on main, mended' });
+    await send(phone, '2', 'p2');
+    assertHolds({ 1: 'p1', 2: 'p2', 6: 'on main, mended', 7: 'repair' });
+    await reload(phone);
+    await send(phone, '3', 'p3');
+    assertHolds({ 1: 'p1', 2: 'p2', 3: 'p3', 6: 'on main, mended', 7: 'repair' });
+  });
+});
+
+describe('what somebody has changed in the corrected file by a commit of their own', () => {
   it('stays there with every correction sent after it, at the next visit too', async () => {
     const { hub, phone, send, reload, assertHolds } = await corrected();
     hub.repair({ 7: 'repair' });
@@ -875,7 +1009,7 @@ describe('what somebody has changed in the corrected file by a commit of their o
   it('stays where it was made once the commits had been listed', async () => {
     const { hub, phone, arrive, send, assertHolds } = await corrected();
     hub.repair({ 7: 'repair' });
-    hub.isHeld = (what) => what === 'phone getFileSha file';
+    hub.isHeld = (what) => what === 'phone getFileContent file';
     await send(phone, '2', 'p2');
     hub.repair({ 8: 'repair' });
     hub.isHeld = () => false;
@@ -912,8 +1046,8 @@ describe('what somebody has changed in the corrected file by a commit of their o
 
   it('is told from what main has had before the branch, which a correction may take back', async () => {
     const hub = github();
-    const older = correctedFile({ 1: 'older' }), old = { [FILE]: { content: older, sha: 'blob of ' + older } };
-    hub.main = [{ ...hub.main[0], parent: 'older build' }, { sha: 'older build', parent: null, message: 'Build', files: old }];
+    hub.changeOnMain({ 1: 'older' });
+    hub.changeOnMain({ 1: undefined });
     const phone = device(hub, 'phone');
     await hub.deliverAllButTheHeld();
     for (const [i, text] of [['1', 'older'], ['2', 'p2']]) {
@@ -982,10 +1116,25 @@ describe('what somebody has changed in the corrected file by a commit of their o
     assert.deepStrictEqual([hub.prs.map((pr) => pr.state), hub.files, phone.status()], [['closed'], null, 'idle']);
   });
 
+  it('leaves none open over what main had changed before the branch, and since its page was opened', async () => {
+    const hub = github(), phone = device(hub, 'phone');
+    await hub.deliverAllButTheHeld();
+    hub.changeOnMain({ 8: 'on main' });
+    phone.type('1', 'p1');
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 8: 'on main' }));
+    hub.repair({ 7: 'repair' });
+    hub.repair({ 7: undefined });
+    hub.changeOnMain({ 9: 'on main since' });
+    phone.type('1', null);
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.prs.map((pr) => pr.state), hub.files, phone.status()], [['closed'], null, 'idle']);
+  });
+
   it('is not put in again once it has been taken back by hand', async () => {
     const { hub, phone, send, assertHolds } = await corrected();
     hub.repair({ 7: 'repair' });
-    hub.lose = (what) => (what === 'phone getFileSha file' ? 'on its way' : null);
+    hub.lose = (what) => (what === 'phone getFileContent file' ? 'on its way' : null);
     await send(phone, '2', 'p2');
     assert.strictEqual(phone.status(), 'pending');
     hub.repair({ 7: undefined });
@@ -1007,7 +1156,7 @@ describe('what somebody has changed in the corrected file by a commit of their o
     hub.isHeld = () => false;
     await arrive();
     await send(phone, '1', 'p1 again');
-    assertHolds({ 1: 'p1 again', 2: 'p2', 3: 'l3' });
+    assertHolds({ 1: 'p1 again' });
   });
 
   for (const [what, act, left] of [
@@ -1253,14 +1402,20 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
           if (textsOf(hub.file())[block] === typed[block]) typed[block] = text;
           hub.repair({ [block]: text });
         },
-        merge() { if (hub.files && hub.prs.some((pr) => pr.state === 'open')) hub.merge(); },
+        merge() { if (hub.files && hub.prs.some((pr) => pr.state === 'open')) hub.merge({ isSquashed: random() < 0.7 }); },
+        changeOnMain() { hub.changeOnMain({ 6: 'on main ' + (typings += 1) }); },
+        updateBranch() { if (hub.files && hub.log[0] !== hub.main[0]) hub.updateBranch(); },
+        // The same as main has made, or something else.
+        mendOfMain() { if (hub.files) hub.repair({ 6: random() < 0.5 ? textsOf(hub.main[0].files[FILE].content)[6] : 'mended ' + (typings += 1) }); },
       }),
     };
     const likely = Object.keys(acts).flatMap((act) => Array(1 + Math.floor(9 * random() * random())).fill(act));
     const lossRate = 0.4 * random() * random(), actRate = 0.2 + 0.5 * random();
-    hub.lose = () => (random() < lossRate ? pick(['on its way', 'on its way back']) : null);
 
     devices.forEach((dev) => type(dev, blocksOf(dev)[0], 'text ' + (typings += 1)));
+    // A PR to merge.
+    if (isMerged) await lookUntilNothingIsDue(hub, devices);
+    hub.lose = () => (random() < lossRate ? pick(['on its way', 'on its way back']) : null);
     for (let step = 0; step < (isMerged ? 250 : 120); step++) {
       if (random() < actRate) await acts[pick(likely)](pick(devices));
       else if (hub.waiting.length) hub.waiting.splice(Math.floor(random() * hub.waiting.length), 1)[0].go();
@@ -1308,8 +1463,22 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       const inFile = textsOf(hub.file());
       const kept = Object.fromEntries(Object.entries(typed).filter(([, text]) => text !== null));
       assert.deepStrictEqual({ seed, ...inFile }, { seed, ...inFile, ...kept });
+      assertNothingElseChanged(seed, hub);
     }
     assert.ok(merges > 50, merges + ' merges');
+  });
+
+  // Nor does a push change what nobody has corrected, whatever main and others have made of it.
+  function assertNothingElseChanged(seed, hub) {
+    const [there, sent] = [0, 1].map((i) => hub.replaced.map((files) => files[i]));
+    assert.deepStrictEqual({ seed, sent }, { seed, sent: there });
+    return sent.length;
+  }
+
+  if (!isOneBrowser) it('nor does a push change what nobody has corrected, whatever main and others have made of it', async () => {
+    let pushes = 0;
+    for (let seed = 1; seed <= 300; seed++) pushes += assertNothingElseChanged(seed, (await runAtRandom(seed, { isMerged: true })).hub);
+    assert.ok(pushes > 1000, pushes + ' pushes');
   });
 
   if (isOneBrowser) it('nor one that brings an earlier wording back', async () => {
