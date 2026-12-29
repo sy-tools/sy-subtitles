@@ -272,6 +272,31 @@ def test_captions_the_viewer_turned_on_stay_on_at_a_finding_on_another_video(ser
     page.wait_for_function("() => window._vimeoPlayer._captionsOn === true", timeout=WAIT_MS)
 
 
+def test_space_after_a_click_on_a_finding_plays_it_and_does_not_press_the_row_again(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    page.click("#review-findings [data-seek-video='Test-Video'][data-seek-ms='61000']")
+    _player_at(page, "Test-Video", 61)
+    # Further on, so that a second press of the row would show as a jump back.
+    page.evaluate("window._vimeoPlayer._setTime(70)")
+    page.keyboard.press("Space")
+    page.wait_for_function("() => window._vimeoPlayer._paused === false", timeout=WAIT_MS)
+    page.keyboard.press("Space")
+    page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=WAIT_MS)
+    assert page.evaluate("window._vimeoPlayer._currentTime") == 70
+
+
+def test_enter_on_a_finding_in_focus_still_moves_the_player_to_it(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    page.click("#review-findings [data-seek-video='Test-Video'][data-seek-ms='61000']")
+    _player_at(page, "Test-Video", 61)
+    page.evaluate("window._vimeoPlayer._setTime(70)")
+    page.focus("#review-findings [data-seek-video='Test-Video'][data-seek-ms='61000']")
+    page.keyboard.press("Enter")
+    _player_at(page, "Test-Video", 61)
+
+
 def test_no_dead_video_button_before_a_finding_picks_the_video(server, page):  # noqa: F811
     _wire(page)
     goto_spa(page, server, f"#/review/{TALK}")

@@ -65,7 +65,7 @@ function fakeClassList(initial) {
 
 function matchesOne(el, sel) {
   if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
-  if (sel === '[contenteditable]') return el.hasAttribute('contenteditable');
+  if (sel.startsWith('[')) return el.hasAttribute(sel.slice(1, -1));
   return (el.tagName || '').toLowerCase() === sel;
 }
 
@@ -2688,6 +2688,21 @@ describe('keyboard', () => {
     assert.strictEqual(press1(page, 'k'), false);
     assert.strictEqual(press1(page, 'Escape'), true);
     assert.strictEqual(sp.isOpen(), false);
+  });
+
+  // A finding's row: pressed with Enter, so that Space after a click on it
+  // plays what it points at instead of pressing it once more.
+  it('Space and k play from a control that leaves them to the player', async () => {
+    const { page } = opened();
+    const row = fakeEl({ tagName: 'BUTTON' });
+    row.setAttribute('data-player-keys', '');
+    page.document.activeElement = row;
+    assert.strictEqual(press1(page, ' '), true);
+    await flush();
+    page.player().paused = false;
+    assert.strictEqual(press1(page, 'k'), true);
+    await flush();
+    assert.deepStrictEqual(page.player().calls, [['play'], ['pause']]);
   });
 
   it('does nothing while the player is closed', () => {
