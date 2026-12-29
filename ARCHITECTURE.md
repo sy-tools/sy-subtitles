@@ -488,6 +488,22 @@ while a package is on its way: its PR is open, or it merged and the published
 report was not computed from that `meta.yaml` yet. The lock is read back from
 GitHub, never kept only in the page, and a fallen check run releases it.
 
+**Following a check from the findings pane.** The pane opens on what the page
+has at hand: a tree listing as old as its last refresh, and the raw CDN's copy
+of the report, up to five minutes behind a push. While it is open and its tab
+is looked at, a signed-in page asks the API every half minute what the talk's
+folder on the branch holds and, when the report at hand is not of those files,
+for the report on `state` (`site/js/source_check_follow.js`): a check being
+computed again is shown as that, and its findings arrive without a reload.
+The talk as the branch has it now is the pane's alone — the blob shas of the
+page's own talk are the ones its text was read at, and an edit is based on
+them. A report of the files the talk has now is never given up for one that
+is not, because the CDN's copy can arrive after the API's. Signed out, the
+API is asked nothing (an address gets 60 answers an hour for the whole page):
+the pane only reads the CDN's copy again while the report does not stand.
+A refusal says nothing of what the branch holds, so a signed-in page refused
+is left with no less than a signed-out one: it reads the CDN's copy too.
+
 **Serializing.** Only the two publishing jobs share the concurrency group,
 without cancelling the running one: on the workflow it would hold a run for
 as long as whisper takes. The group keeps an older reading of `main` from

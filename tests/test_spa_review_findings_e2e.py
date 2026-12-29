@@ -664,3 +664,340 @@ def test_a_merged_package_waits_for_the_check_then_shows_as_accepted(server, pag
     page.wait_for_selector("#review-findings .src-finding-item input[data-accept-action='revoke']", timeout=WAIT_MS)
     assert page.locator(".src-accept-lock").count() == 0
     assert "accepted by @other" in page.inner_text("#review-findings")
+
+
+# ── Following the check (js/source_check_follow.js) ──────────────────────────
+
+FOLDER = f"talks/{TALK}/"
+PENDING = "#review-findings .src-check[data-src-check='pending']"
+
+
+class Branch:
+    """What the pane asks GitHub for while it follows the check: the talk's
+    folder on main, meta.yaml as that folder lists it, the report on `state`
+    and the check's runs."""
+
+    def __init__(self):
+        self.shas = {e["path"][len(FOLDER) :]: e["sha"] for e in TREE["tree"] if e["path"].startswith(FOLDER)}
+        self.report = REPORT
+        self.meta = META
+        self.revoked = False
+        self.report_refused = False
+        self.asked = []
+
+    def looks(self):
+        return len([path for path in self.asked if "/git/trees/main:talks/" in path])
+
+    def inputs(self):
+        return {path: self.shas[path[len(FOLDER) :]] for path in INPUTS}
+
+    def answer(self, path):
+        if f"/git/trees/main:talks/{TALK}" in path:
+            if self.revoked:
+                return 401, {"message": "Bad credentials"}
+            return 200, {"tree": [{"path": p, "type": "blob", "sha": s} for p, s in self.shas.items()]}
+        if "/git/blobs/" in path:
+            return 200, {"content": base64.b64encode(self.meta.encode()).decode(), "encoding": "base64"}
+        if f"/contents/source-check/{TALK}.json" in path:
+            if self.report_refused:
+                return 403, {"message": "API rate limit exceeded"}
+            return 200, {"content": base64.b64encode(json.dumps(self.report).encode()).decode()}
+        if "/actions/workflows/" in path:
+            return 200, {"workflow_runs": []}
+        return 200, TREE
+
+    def handle(self, route):
+        path = route.request.url.split("api.github.com", 1)[1]
+        self.asked.append(path)
+        _json(route, *self.answer(path))
+
+    def move(self):
+        """A change of the EN transcript lands on main; answers the report the check will compute for it."""
+        self.shas["transcript_en.txt"] = "1" * 40
+        return dict(
+            REPORT, inputs=self.inputs(), findings=[_finding("order", 7, "Test-Video", 9000, "Said in another order")]
+        )
+
+
+def _wire_follower(pg, branch, cdn_report=REPORT):
+    _wire(pg, report=cdn_report)
+    _sign_in(pg)
+    pg.route("**/api.github.com/**", branch.handle)
+
+
+def _open_findings_looking_every(pg, server, ms):  # noqa: F811
+    goto_spa(pg, server, f"#/review/{TALK}")
+    pg.wait_for_selector("#review-mode-select option[value='findings']", state="attached", timeout=WAIT_MS)
+    pg.evaluate("ms => { FOLLOW_MS = ms; }", ms)
+    pg.select_option("#review-mode-select", "findings")
+
+
+def _first_look_done(pg):
+    pg.wait_for_function("() => findingsFollow && !findingsFollow.busy", timeout=WAIT_MS)
+
+
+def _look(pg):
+    _first_look_done(pg)
+    pg.evaluate("() => followSourceCheck()")
+
+
+def _quotes(pg):
+    return pg.locator("#review-findings > .src-findings__list .src-finding__quote").all_inner_texts()
+
+
+def test_the_pane_sees_main_move_and_brings_the_findings_of_the_new_check(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    after = branch.move()
+    _look(page)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    assert page.locator("#review-findings .src-finding").count() == 0
+    branch.report = after
+    _look(page)
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _quotes(page) == ["Said in another order"]
+
+
+def test_the_findings_arrive_by_themselves_once_the_check_is_done(server, page):  # noqa: F811
+    branch = Branch()
+    after = branch.move()
+    _wire_follower(page, branch)
+    _open_findings_looking_every(page, server, 100)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    branch.report = after
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _quotes(page) == ["Said in another order"]
+
+
+def test_a_copy_the_cdn_still_holds_old_gives_way_to_the_report_github_has(server, page):  # noqa: F811
+    old = dict(REPORT, inputs=dict(INPUTS, **{f"{FOLDER}transcript_en.txt": "0" * 40}))
+    _wire_follower(page, Branch(), cdn_report=old)
+    _open_findings(page, server)
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert len(_quotes(page)) == 3
+
+
+def test_without_sign_in_the_pane_reads_the_cdn_copy_again_and_asks_the_api_no_more(server, page):  # noqa: F811
+    old = dict(REPORT, inputs=dict(INPUTS, **{f"{FOLDER}transcript_en.txt": "0" * 40}))
+    cdn = {"report": old}
+    api = []
+
+    def github(route):
+        api.append(route.request.url)
+        _json(route, 200, TREE)
+
+    _wire(page)
+    page.route("**/api.github.com/**", github)
+    page.route(
+        f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", lambda r: _json(r, 200, cdn["report"])
+    )
+    _open_findings_looking_every(page, server, 100)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    cdn["report"] = REPORT
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert not [u for u in api if "/git/trees/main:talks/" in u or "/contents/source-check/" in u]
+    assert len([u for u in api if "/actions/workflows/source-check.yml/runs" in u]) <= 1, "the run is asked for once"
+
+
+def test_coming_back_to_the_tab_looks_at_once(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    _first_look_done(page)
+    branch.move()
+    page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+
+
+def test_a_tab_nobody_looks_at_asks_nothing(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    _first_look_done(page)
+    looks = branch.looks()
+    page.evaluate(
+        "() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });"
+        " return followSourceCheck(); }"
+    )
+    assert branch.looks() == looks
+
+
+def test_a_look_that_finds_nothing_new_leaves_the_list_as_it_stands(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    page.click("#review-findings .src-finding--seek")
+    page.evaluate("() => { document.querySelector('#review-findings .src-findings__wording').open = true; }")
+    _first_look_done(page)
+    looks = branch.looks()
+    _look(page)
+    assert branch.looks() == looks + 1
+    assert page.locator("#review-findings .src-finding.is-current").count() == 1
+    assert page.evaluate("() => document.querySelector('#review-findings .src-findings__wording').open")
+
+
+def test_the_follow_ends_when_the_findings_are_left(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    _first_look_done(page)
+    page.select_option("#review-mode-select", "transcript")
+    asked = len([p for p in branch.asked if "/git/trees/main:talks/" in p])
+    page.evaluate("() => followSourceCheck()")
+    assert page.evaluate("() => findingsFollow") is None
+    page.select_option("#review-mode-select", "findings")
+    _first_look_done(page)
+    page.evaluate("() => { location.hash = '#/'; }")
+    page.wait_for_selector("#view-index.active", timeout=WAIT_MS)
+    page.evaluate("() => followSourceCheck()")
+    assert page.evaluate("() => findingsFollow") is None
+    assert len([p for p in branch.asked if "/git/trees/main:talks/" in p]) == asked + 1, "one look, on coming back"
+
+
+def test_a_signed_out_tab_stops_asking_after_a_while_and_asks_again_when_come_back_to(server, page):  # noqa: F811
+    old = dict(REPORT, inputs=dict(INPUTS, **{f"{FOLDER}transcript_en.txt": "0" * 40}))
+    cdn = {"report": old, "asked": 0}
+
+    def copy(route):
+        cdn["asked"] += 1
+        _json(route, 200, cdn["report"])
+
+    _wire(page)
+    page.route(f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", copy)
+    _open_findings(page, server)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    _first_look_done(page)
+    page.evaluate("() => { findingsFollow.changedAt = Date.now() - 60 * 60 * 1000; }")
+    asked = cdn["asked"]
+    page.evaluate("() => followSourceCheck()")
+    assert cdn["asked"] == asked, "nothing the CDN's copy will bring is waited for any longer"
+    cdn["report"] = REPORT
+    page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+
+
+def test_a_token_github_no_longer_knows_signs_the_page_out_and_the_findings_still_come(server, page):  # noqa: F811
+    branch = Branch()
+    cdn = {"report": REPORT}
+    _wire_follower(page, branch)
+    page.route(
+        f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", lambda r: _json(r, 200, cdn["report"])
+    )
+    _open_findings(page, server)
+    after = branch.move()
+    _look(page)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    branch.revoked = True
+    cdn["report"] = after
+    _look(page)
+    page.wait_for_function("() => !getAuthToken()", timeout=WAIT_MS)
+    assert _quotes(page) == ["Said in another order"]
+
+
+def test_two_looks_asked_for_at_once_are_one(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    _first_look_done(page)
+    looks = branch.looks()
+    page.evaluate("() => Promise.all([followSourceCheck(), followSourceCheck()])")
+    assert branch.looks() == looks + 1
+
+
+def test_an_older_copy_of_the_report_does_not_take_back_what_the_follow_brought(server, page):  # noqa: F811
+    branch = Branch()
+    _wire_follower(page, branch)
+    _open_findings(page, server)
+    branch.report = branch.move()
+    _look(page)
+    page.wait_for_selector("#review-findings .src-finding__quote:has-text('Said in another order')", timeout=WAIT_MS)
+    branch.report_refused = True
+    page.evaluate("() => reloadSourceFindingsReport()")
+    assert _quotes(page) == ["Said in another order"]
+
+
+class FollowedGitHub(FakeGitHub):
+    """The accept flow's GitHub, answering what the follow asks as well."""
+
+    def __init__(self, branch, **kwargs):
+        super().__init__(**kwargs)
+        self.branch = branch
+
+    def handle(self, route):
+        path = route.request.url.split("api.github.com", 1)[1]
+        asked_by_the_follow = (f"/git/trees/main:talks/{TALK}", "/git/blobs/", f"/contents/source-check/{TALK}.json")
+        if any(part in path for part in asked_by_the_follow):
+            self.branch.handle(route)
+        else:
+            super().handle(route)
+
+
+ACCEPTED_TEXT = "A passage no video carries"
+MERGED_META = (
+    META + f'source_check:\n  accept:\n  - kind: "not_in_video"\n    text: "{ACCEPTED_TEXT}"\n    reason: "r"\n'
+)
+METAS_ONCE_MERGED = {
+    "main": (MERGED_META, "new-meta"),
+    "merge-sha": (MERGED_META, "new-meta"),
+    "parent-sha": (META, META_SHA),
+}
+
+
+def _package(merged):
+    return {
+        "number": 7,
+        "html_url": "https://github.com/sy-tools/sy-subtitles/pull/7",
+        "state": "closed" if merged else "open",
+        "merged_at": "2026-12-07T00:00:00Z" if merged else None,
+        "merge_commit_sha": "merge-sha" if merged else None,
+        "head": {"ref": f"source-accept/{TALK}--other--101010", "repo": {"full_name": REPO_NAME}},
+        "base": {"repo": {"full_name": REPO_NAME}},
+    }
+
+
+def _checked_with_the_package_in(inputs):
+    done = json.loads(json.dumps(REPORT))
+    done["inputs"] = dict(inputs, **{f"{FOLDER}meta.yaml": "new-meta"})
+    for finding in done["findings"]:
+        if finding["text"] == ACCEPTED_TEXT:
+            finding.update(
+                accepted="r",
+                accepted_by={"login": "other", "id": 7},
+                accepted_declarations=[{"kind": "not_in_video", "video": None, "text": ACCEPTED_TEXT}],
+            )
+    return done
+
+
+ACCEPTED_ROW = "#review-findings .src-finding-item input[data-accept-action='revoke']"
+
+
+def test_the_findings_the_follow_brings_release_a_merged_package(server, page):  # noqa: F811
+    branch = Branch()
+    branch.meta = MERGED_META
+    branch.shas["meta.yaml"] = "new-meta"
+    _wire_writer(page, FollowedGitHub(branch, pulls=[_package(merged=True)], metas=METAS_ONCE_MERGED))
+    _open_findings(page, server)
+    page.wait_for_selector(".src-accept-lock--merged_waiting", timeout=WAIT_MS)
+    branch.report = _checked_with_the_package_in(branch.inputs())
+    _look(page)
+    page.wait_for_selector(ACCEPTED_ROW, timeout=WAIT_MS)
+    page.wait_for_function("() => !document.querySelector('.src-accept-lock')", timeout=WAIT_MS)
+
+
+def test_a_package_merged_after_the_follow_saw_main_move_still_shows_as_accepted(server, page):  # noqa: F811
+    branch = Branch()
+    github = FollowedGitHub(branch, pulls=[_package(merged=False)])
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    branch.move()
+    _look(page)
+    page.wait_for_selector(PENDING, timeout=WAIT_MS)
+    github.pulls = [_package(merged=True)]
+    github.metas.update(METAS_ONCE_MERGED)
+    branch.report = _checked_with_the_package_in(branch.inputs())
+    page.evaluate("() => reloadSourceFindingsReport()")
+    page.wait_for_selector(ACCEPTED_ROW, timeout=WAIT_MS)
+    assert page.locator(".src-accept-lock").count() == 0

@@ -5411,7 +5411,7 @@ function refreshSourceAccept() {
       if (reviewState.accept !== a) return;
       // The tree listing was read when the page loaded; a merged package has
       // moved meta.yaml since, and the report is judged against the fresh blob.
-      if (shas[1] && reviewState.talk) reviewState.talk._metaBlobSha = shas[1];
+      [reviewState.talk, reviewState.findingsTalk].forEach(function(tk) { if (shas[1] && tk) tk._metaBlobSha = shas[1]; });
       var lock = acceptLockState({ openPr: found.openPr, lastPr: last, mergedMetaSha: shas[0], mainMetaSha: shas[1],
         reportMetaSha: sourceAcceptReportMetaSha(talkId), run: sourceCheckRunNow });
       var sent = a.drafts.sent();
@@ -5463,16 +5463,20 @@ function startSourceAcceptPoll() {
 
 function reloadSourceFindingsReport() {
   var talkId = reviewState.talkId;
-  return fetchSourceCheckReport(sourceCheckJsonUrl(RAW_ROOT, talkId)).then(function(report) {
+  var rawUrl = sourceCheckJsonUrl(RAW_ROOT, talkId);
+  return fetchFreshestReport(API, getAuthToken(), talkId, rawUrl, {}).then(function(report) {
     if (reviewState.talkId !== talkId || reviewState.mode !== 'findings') return;
-    if (report) reviewState.findingsReport = report;
+    reviewState.findingsReport = reportToHold(reviewState.findingsReport, report, findingsTalkNow());
     return refreshSourceAccept().then(function() {
-      if (reviewState.talkId !== talkId) return;
-      reviewState.findingsView = sourceFindingsView(reviewState.findingsReport, reviewState.talk, reviewVideoPlayable);
-      pruneSourceAcceptDrafts();
-      paintSourceFindings();
+      if (reviewState.talkId === talkId) showSourceFindingsNow();
     });
   });
+}
+
+function showSourceFindingsNow() {
+  reviewState.findingsView = sourceFindingsView(reviewState.findingsReport, findingsTalkNow(), reviewVideoPlayable);
+  pruneSourceAcceptDrafts();
+  paintSourceFindings();
 }
 
 // Only a report that lists findings can say a draft's finding is gone: one
@@ -5625,6 +5629,8 @@ function openSourceFindings() {
   document.getElementById('btn-sync-player').style.display = 'none';
   reviewState.findingsView = { status: 'loading' };
   reviewState.findingsReport = null;
+  reviewState.findingsTalk = null;
+  stopFindingsFollow();
   sourceAcceptStart(talkId);
   paintSourceFindings();
   var token = bumpLoadToken(reviewState);
@@ -5643,16 +5649,98 @@ function openSourceFindings() {
     if (reviewState.accept) {
       refreshSourceAccept().then(function() {
         if (!isCurrentLoad(reviewState, token)) return;
-        reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
-        pruneSourceAcceptDrafts();
-        paintSourceFindings();
+        showSourceFindingsNow();
         startSourceAcceptPoll();
       });
     }
     // A review link opened from outside drew no index, so nothing asked yet.
     if (reviewState.findingsView.status === 'pending') refreshSourceCheckRun();
+    startFindingsFollow();
   });
 }
+
+// --- Following the check (js/source_check_follow.js) -------------------------
+// reviewState.findingsTalk is the talk as its branch has it now, and is the
+// pane's alone: the blob shas of reviewState.talk are those the page read its
+// text at, and an edit is sent as a change to exactly that text.
+var findingsFollow = null;
+
+function findingsTalkNow() {
+  return reviewState.findingsTalk || reviewState.talk;
+}
+
+function stopFindingsFollow() {
+  if (findingsFollow) clearInterval(findingsFollow.timer);
+  findingsFollow = null;
+}
+
+function startFindingsFollow() {
+  stopFindingsFollow();
+  findingsFollow = { talkId: reviewState.talkId, meta: null, busy: false, changedAt: Date.now() };
+  findingsFollow.timer = setInterval(followSourceCheck, FOLLOW_MS);
+  followSourceCheck();
+}
+
+function findingsFollowed(follow) {
+  return findingsFollow === follow && isReviewOpen() && reviewState.talkId === follow.talkId && reviewState.mode === 'findings';
+}
+
+// A repaint takes the reader's place away (the finding picked, the wording
+// folded open), so the pane is painted only when what it shows changed.
+// The lock of a package on its way is read again with it: the card would
+// otherwise go on waiting for the check beside the check's own findings.
+function showFindingsFollowed(follow) {
+  var view = sourceFindingsView(reviewState.findingsReport, findingsTalkNow(), reviewVideoPlayable);
+  if (JSON.stringify(view) === JSON.stringify(reviewState.findingsView)) return;
+  follow.changedAt = Date.now();
+  showSourceFindingsNow();
+  if (!reviewState.accept) return;
+  refreshSourceAccept().then(function() {
+    if (!findingsFollowed(follow)) return;
+    showSourceFindingsNow();
+    startSourceAcceptPoll();
+  });
+}
+
+function followSourceCheck() {
+  var follow = findingsFollow;
+  if (!follow) return Promise.resolve();
+  if (!findingsFollowed(follow)) { stopFindingsFollow(); return Promise.resolve(); }
+  if (follow.busy || document.visibilityState !== 'visible') return Promise.resolve();
+  var token = getAuthToken();
+  // Signed out, all a look can do is read the CDN's copy again, and a page
+  // older than the report waits for nothing that copy will ever bring. The
+  // timer stops asking; coming back to the tab asks once more.
+  if (!token && Date.now() - follow.changedAt > OPERATOR_WAIT_MAX_MS) return Promise.resolve();
+  follow.busy = true;
+  return lookAtSourceCheck({
+    api: API, token: token, talkId: follow.talkId, branchPath: ShareLink.branchPath(BRANCH),
+    rawReportUrl: sourceCheckJsonUrl(RAW_ROOT, follow.talkId), talk: findingsTalkNow(), meta: follow.meta,
+    report: reviewState.findingsReport, parseYaml: jsyaml.load,
+  }).then(function(seen) {
+    follow.busy = false;
+    if (seen.unauthorized && getAuthToken() === token) {
+      // Revoked/invalid token: the same exit loadManifest takes.
+      clearAuth();
+      updateAuthUI();
+      showToast(t('auth.expired'));
+    }
+    if (!findingsFollowed(follow)) return;
+    follow.meta = seen.meta;
+    if (seen.talk !== reviewState.talk) reviewState.findingsTalk = seen.talk;
+    // The accept flow reads the report too, and may have read a newer one meanwhile.
+    reviewState.findingsReport = reportToHold(reviewState.findingsReport, seen.report, findingsTalkNow());
+    showFindingsFollowed(follow);
+    if (token && !seen.unauthorized && reviewState.findingsView.status === 'pending') refreshSourceCheckRun();
+  });
+}
+
+// Whoever merged something in another tab comes back to see what it did.
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState !== 'visible' || !findingsFollow) return;
+  findingsFollow.changedAt = Date.now();
+  followSourceCheck();
+});
 
 SPA.seekSourceFinding = function(videoSlug, ms) {
   if (reviewState.mode !== 'findings' || !reviewVideoPlayable(videoSlug)) return;

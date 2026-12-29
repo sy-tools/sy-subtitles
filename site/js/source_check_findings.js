@@ -36,7 +36,7 @@ function sourceFindingsOffered(record, tk) {
   return !!record && _scv.sourceCheckState(record, tk) !== null;
 }
 
-function _isSourceReport(data) {
+function isSourceReport(data) {
   return !!data && typeof data === 'object' && !Array.isArray(data)
     && typeof data.verdict === 'string' && Array.isArray(data.findings)
     && !!data.inputs && typeof data.inputs === 'object';
@@ -95,7 +95,7 @@ function _rows(findings, keep, playable, order) {
 // raw CDN serves the two files with separate caches, so either may lag.
 // `playable(slug)` says whether the page can play that video.
 function sourceFindingsView(report, tk, playable) {
-  if (!_isSourceReport(report)) return { status: 'error' };
+  if (!isSourceReport(report)) return { status: 'error' };
   var state = _scv.sourceCheckState(report, tk);
   if (!state || state === 'pending') return { status: 'pending' };
   var reasons = Array.isArray(report.reasons) ? report.reasons : [];
@@ -422,6 +422,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     findingClock: findingClock,
     sourceFindingsOffered: sourceFindingsOffered,
+    isSourceReport: isSourceReport,
     sourceFindingsView: sourceFindingsView,
     fetchSourceCheckReport: fetchSourceCheckReport,
     renderSourceFindings: renderSourceFindings,
