@@ -925,8 +925,10 @@ function createSyncPlayer(deps) {
     if (!state.followPaused || isTextMoved) resumeFollow();
   }
 
+  // The grid has been drawn anew.
   function invalidateHighlight() {
     if (!state) return;
+    passLayoutsOwnScroll();
     clearCurrentCell('uk');
     clearCurrentCell('en');
     deps.markSpoken(null);

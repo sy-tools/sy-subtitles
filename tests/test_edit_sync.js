@@ -1256,6 +1256,14 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       'the target\'s own file, as the merge commit has it');
   });
 
+  it('merged PR: the open view is told that it was a merge, not another device', async () => {
+    const told = [];
+    const page = { onRemoteApplied: (keys, isMerged) => told.push([keys, !!isMerged]) };
+    await makeEngine({ remote: remoteDoc({ 5: 'з телефона' }, 2) }, {}, page).engine.pull(true);
+    await makeEngine(mergedWith(ALL_LANDED), seeded(cachedPr), { ...FACT, ...page }).engine.attach();
+    assert.deepStrictEqual(told, [[[RKEY], false], [[RKEY], true]]);
+  });
+
   it('merged PR: an edit the merged file does not hold stays, held back — whatever the base says', async () => {
     // The base claims all three were synced. The file is what merged.
     const { engine, gh, storage, timers } = makeEngine(mergedWith('zero\none\nTWO, as main has it\nthree'),

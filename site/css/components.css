@@ -1799,6 +1799,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   color: var(--fg4); line-height: 0;
 }
 #sync-chip-btn:hover, #marker-chip-btn:hover { background: var(--cell-hover); }
+/* It comes and goes, and it is taller than the rest of the bar: with it the bar would grow, and move the page. */
+#sync-chip, #marker-chip { margin: -3px 0; }
 
 /* --- GitHub avatar: read-only state (signed in, no repo write access) ---- */
 .gh-avatar-wrap {
