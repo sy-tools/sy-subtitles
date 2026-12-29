@@ -796,6 +796,10 @@ time. One with a video and a time is a button (<code>.src-finding--seek</code>) 
 there; the last one clicked is <code>.is-current</code>. One without is plain text. Declared differences get
 their own section; wording folds away, as in the Markdown report.</p>
 <div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
+<p>Where the findings name more than one video, each video's stand together under its name
+(<code>.src-findings__video</code>), videos in the talk's order and the findings no video carries last: a
+finding is listened to in its video, and every change of video loads another player.</p>
+<div id="sg-src-findings-videos" class="src-findings sg-card" style="padding:0"></div>
 
 <h3>Accepting and revoking findings</h3>
 <p>What a writer sees on the same pane (<code>renderSourceFindings</code> with its <code>accept</code> option,
@@ -1574,6 +1578,23 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
     t: sgI18n('en').t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
   var current = mount.querySelector('.src-finding--seek');
   if (current) current.classList.add('is-current');
+
+  var two = Object.assign({}, tk, { videos: [{ slug: 'Talk', sync: '' }, { slug: 'Puja', sync: '' }],
+    _srcSrtSha: { 'Talk/en': 's', 'Puja/en': 'p' }, _whisperSha: { Talk: 'w', Puja: 'q' } });
+  function g(kind, line, video, atMs, text) {
+    return { kind: kind, video: video, line: line, line_end: null, at_ms: atMs, text: text, witness: 'srt+whisper', accepted: null };
+  }
+  var several = { verdict: 'attention', reasons: [],
+    videos: [{ slug: 'Talk', srt: 'source/en.srt', whisper: true }, { slug: 'Puja', srt: 'source/en.srt', whisper: true }],
+    inputs: expectedInputs(two), findings: [
+      g('not_in_subtitles', 57, 'Puja', 6127000, 'Now for the Saraswati Puja we have to understand'),
+      g('not_in_video', 12, 'Talk', 139336, 'You all achieve depth in Sahaj Yoga and not to be just on shallowness.'),
+      g('not_in_subtitles', 40, 'Talk', 2500000, 'A passage the subtitles lack, said after the talk'),
+      g('not_in_transcript', 9, null, null, 'This is a recording of the advice given on that day.'),
+      g('wording', 8, 'Puja', 681000, 'name whose was, -> name was,'),
+      g('wording', 33, 'Talk', 1326000, 'cancer.” Or -> cancer.” Then... Or') ] };
+  document.getElementById('sg-src-findings-videos').innerHTML = renderSourceFindings(sourceFindingsView(several, two), {
+    t: sgI18n('en').t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
 })();
 </script>
 <script>
